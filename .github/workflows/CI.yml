@@ -1,0 +1,36 @@
+name: Motor Simulation CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+    
+    - name: Run unit tests
+      run: pytest tests/ --cov=src --cov-report=xml
+    
+    - name: Verify with Ansys (simulate)
+      run: |
+        python tests/verify_with_ansys.py
+    
+    - name: Update progress tracker
+      run: |
+        echo "Updating progress.json for 1.3"
+        git add progress.json
+        git commit -m "Update progress.json for 1.3"
+        git push
