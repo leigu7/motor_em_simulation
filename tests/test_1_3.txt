@@ -1,0 +1,81 @@
+import pytest
+from src.parameters import get_motor_parameter_spec, GeometryParams, MaterialParams, ExcitationParams
+
+def test_geometry_params():
+    spec = get_motor_parameter_spec()
+    
+    # 有效参数
+    valid_geo = {
+        "stator_inner_diameter": 0.15,
+        "rotor_outer_diameter": 0.14
+    }
+    # 验证几何参数
+    geo = GeometryParams(**valid_geo)
+    assert geo.stator_inner_diameter > geo.rotor_outer_diameter
+    
+    # 无效参数（定子内径小于转子外径）
+    invalid_geo = {
+        "stator_inner_diameter": 0.14,
+        "rotor_outer_diameter": 0.15
+    }
+    with pytest.raises(ValueError):
+        GeometryParams(**invalid_geo)
+
+def test_material_params():
+    spec = get_motor_parameter_spec()
+    
+    # 有效B-H曲线
+    valid_bh = {
+        "bh_curve": {"H": [0, 100, 200], "B": [0, 1.0, 1.5]},
+        "electrical_resistivity": 1.68e-8
+    }
+    mat = MaterialParams(**valid_bh)
+    
+    # 无效B-H曲线（缺少H）
+    invalid_bh = {
+        "bh_curve": {"B": [0, 1.0, 1.5]},
+        "electrical_resistivity": 1.68e-8
+    }
+    with pytest.raises(ValueError):
+        MaterialParams(**invalid_bh)
+
+def test_excitation_params():
+    spec = get_motor_parameter_spec()
+    
+    # 有效电流
+    valid_current = {
+        "current_rms": 10.0,
+        "frequency": 50.0
+    }
+    exc = ExcitationParams(**valid_current)
+    
+    # 无效电流（负值）
+    invalid_current = {
+        "current_rms": -10.0,
+        "frequency": 50.0
+    }
+    with pytest.raises(ValueError):
+        ExcitationParams(**invalid_current)
+
+def test_parameter_spec():
+    spec = get_motor_parameter_spec()
+    
+    # 测试输入验证
+    valid_input = {
+        "stator_inner_diameter": 0.15,
+        "rotor_outer_diameter": 0.14,
+        "bh_curve": {"H": [0, 100], "B": [0, 1.0]},
+        "electrical_resistivity": 1.68e-8,
+        "current_rms": 10.0,
+        "frequency": 50.0
+    }
+    assert spec.validate_input(valid_input) is True
+    
+    # 测试输出验证
+    valid_output = {
+        "air_gap_flux_density": 1.2,
+        "cogging_torque": 0.5,
+        "iron_loss": 150.0,
+        "copper_loss": 20.0
+    }
+    assert spec.validate_output(valid_output) is True
